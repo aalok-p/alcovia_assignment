@@ -1,7 +1,13 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 
-from app.errors import ToolError, invalid_request, not_found
+from app.errors import (
+    ToolError,
+    error_response,
+    invalid_request,
+    not_found,
+    ok_response,
+)
 
 ROLES = {"teen", "parent", "coach"}
 TOOLS = {}
@@ -11,10 +17,12 @@ app = FastAPI(title="Alcovia Tool Service", version="0.1.0")
 
 @app.exception_handler(ToolError)
 async def handle_tool_error(request, error):
-    return JSONResponse(
-        status_code=200,
-        content={"ok": False, "error": {"code": error.code, "message": error.message}},
-    )
+    return error_response(error)
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(request, error):
+    message = "Request body must match the expected format."
+    return error_response(invalid_request(message))
 
 def parse_payload(payload):
     if not isinstance(payload, dict):
@@ -40,13 +48,13 @@ def list_tools():
 
 @app.post("/tools/{tool_name}")
 async def call_tool(tool_name: str, request: Request):
+    handler = TOOLS.get(tool_name)
+    if handler is None:
+        raise not_found(f"Unknown tool: {tool_name}")
     try:
         payload = await request.json()
     except ValueError:
         raise invalid_request("Request body must be valid JSON.")
     caller_id, role, args = parse_payload(payload)
-    handler = TOOLS.get(tool_name)
-    if handler is None:
-        raise not_found(f"Unknown tool: {tool_name}")
     data = handler(caller_id, role, args)
-    return {"ok": True, "data": data}
+    return ok_response(data)
