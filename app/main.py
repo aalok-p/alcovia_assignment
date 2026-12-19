@@ -1,6 +1,8 @@
 from fastapi import FastAPI, Request
 
+from app.actions import clear_actions
 from app.authz import check_permission
+from app.data import reload_dataset
 from app.errors import (ToolError, error_response, invalid_request, not_found, ok_response)
 from app.tools import TOOL_DEFINITIONS, TOOLS
 
@@ -37,6 +39,12 @@ def health():
 @app.get("/tools")
 def list_tools():
     return {"tools": TOOL_DEFINITIONS}
+
+@app.post("/reset")
+def reset():
+    reload_dataset()
+    clear_actions()
+    return ok_response({"status": "reset"})
 
 @app.post("/tools/{tool_name}")
 async def call_tool(tool_name: str, request: Request):
