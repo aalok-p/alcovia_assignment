@@ -13,9 +13,10 @@ definition = {
         "session_id and current start. session_id and new_datetime are required, and "
         "new_datetime must be an ISO timestamp with a timezone. The call returns "
         "invalid_request when the session is not scheduled, starts less than 12 hours "
-        "from now, the student already has 3 reschedules this calendar month, the new "
-        "time is in the past, falls inside the winter break (30 December to 3 January), "
-        "or overlaps another scheduled session for the same student. An unknown "
+        "from now (measured from its current start), the student already has 3 "
+        "reschedules in the current calendar month, the new time is in the past, falls "
+        "inside the winter break (30 December to 3 January inclusive), or overlaps "
+        "another scheduled session for the same student. An unknown "
         "session_id returns not_found; a session for a student outside the caller's "
         "scope returns forbidden."
     ),
@@ -124,6 +125,8 @@ def run(caller_id, role, args):
         "session_id": session["session_id"],
         "student_id": student_id,
         "previous_start": previous_start,
-        "new_start": session["start"]
+        "new_start": session["start"],
+        "caller_id": caller_id,
+        "role": role
     })
     return {"session": session_view(session)}

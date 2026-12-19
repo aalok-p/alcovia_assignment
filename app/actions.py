@@ -1,10 +1,15 @@
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
 from app.data import IST, dataset
 
-LOG_PATH = Path(__file__).resolve().parent.parent / "actions_log.jsonl"
+DEFAULT_LOG_PATH = Path(__file__).resolve().parent.parent / "actions_log.jsonl"
+
+def log_path():
+    override = os.environ.get("ALCOVIA_ACTIONS_LOG")
+    return Path(override) if override else DEFAULT_LOG_PATH
 
 def log_action(action, details):
     entry = {
@@ -12,21 +17,26 @@ def log_action(action, details):
         "details": details,
         "timestamp": dataset()["now"].isoformat()
     }
-    with open(LOG_PATH, "a", encoding="utf-8") as handle:
+    path = log_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(entry) + "\n")
     return entry
 
 def read_actions():
-    if not LOG_PATH.exists():
+    path = log_path()
+    if not path.exists():
         return []
     entries = []
-    for line in LOG_PATH.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip():
             entries.append(json.loads(line))
     return entries
 
 def clear_actions():
-    LOG_PATH.write_text("", encoding="utf-8")
+    path = log_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("", encoding="utf-8")
 
 def next_action_id(action, prefix):
     count = sum(1 for entry in read_actions() if entry["action"] == action)

@@ -56,6 +56,8 @@ def run(caller_id, role, args):
     }
     log_action("escalate_to_coach", {
         **task,
-        "summary": summary.strip() if summary else ""
+        "summary": summary.strip() if summary else "",
+        "caller_id": caller_id,
+        "role": role
     })
     return {"task": task}

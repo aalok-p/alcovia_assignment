@@ -41,6 +41,8 @@ def run(caller_id, role, args):
     }
     log_action("log_feedback", {
         **feedback,
-        "text": text.strip()
+        "text": text.strip(),
+        "caller_id": caller_id,
+        "role": role
     })
     return {"feedback": feedback}

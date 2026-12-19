@@ -7,8 +7,9 @@ definition = {
     "name": "list_sessions",
     "description": (
         "List a student's sessions, earliest first. Pass status 'upcoming' for scheduled "
-        "sessions that have not started yet, 'past' for sessions before now, or omit it "
-        "for all sessions. Times are IST."
+        "sessions that have not started yet, 'past' for any session whose start is before "
+        "now (including a session still marked scheduled after its date passed), or omit "
+        "it for all sessions. Times are IST."
     ),
     "input_schema": {
         "type": "object",

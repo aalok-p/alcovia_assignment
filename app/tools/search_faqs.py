@@ -21,6 +21,7 @@ definition = {
     }
 }
 
+RELEVANCE_RATIO = 0.4
 STOPWORDS = {
     "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
     "do", "does", "did", "have", "has", "had", "i", "we", "you", "my", "our",
@@ -81,7 +82,7 @@ def run(caller_id, role, args):
     query_tokens = list(dict.fromkeys(tokens(query)))
     query_phrase = phrase(query)
 
-    scored = []
+    hits = []
     for faq in current_faqs(dataset()["faqs"]):
         if faq.get("audience") == "internal" and role != "coach":
             continue
@@ -96,9 +97,15 @@ def run(caller_id, role, args):
             query_phrase in question_phrase or question_phrase in query_phrase
         ) else 0
         score = 3 * question_hits + answer_hits + phrase_hit
-        if score >= 2:
-            scored.append((score, faq))
+        if score > 0:
+            hits.append((score, faq))
 
+    if not hits:
+        return {"results": []}
+
+    top_score = max(score for score, _ in hits)
+    cutoff = max(1, top_score * RELEVANCE_RATIO)
+    scored = [hit for hit in hits if hit[0] >= cutoff]
     scored.sort(key=lambda item: item[1]["faq_id"])
     scored.sort(key=lambda item: item[1]["updated_at"], reverse=True)
     scored.sort(key=lambda item: item[0], reverse=True)

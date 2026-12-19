@@ -12,6 +12,10 @@ app = FastAPI(title="Alcovia t1", version="0.1.0")
 async def handle_tool_error(request, error):
     return error_response(error)
 
+@app.exception_handler(Exception)
+async def handle_unexpected_error(request, error):
+    return error_response(invalid_request("the request could not be processed."))
+
 def target_student(args):
     student_id = args.get("student_id")
     if student_id is not None and not isinstance(student_id, str):
