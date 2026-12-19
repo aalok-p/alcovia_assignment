@@ -1,18 +1,10 @@
 from fastapi import FastAPI, Request
 
 from app.authz import check_permission
-from app.errors import (
-    ToolError,
-    error_response,
-    invalid_request,
-    not_found,
-    ok_response,
-)
+from app.errors import (ToolError, error_response, invalid_request, not_found, ok_response)
+from app.tools import TOOL_DEFINITIONS, TOOLS
 
-TOOLS = {}
-TOOL_DEFINITIONS = {}
-
-app = FastAPI(title="Alcovia Tool Service", version="0.1.0")
+app = FastAPI(title="Alcovia t1", version="0.1.0")
 
 @app.exception_handler(ToolError)
 async def handle_tool_error(request, error):
@@ -44,7 +36,7 @@ def health():
 
 @app.get("/tools")
 def list_tools():
-    return {"tools": list(TOOL_DEFINITIONS.values())}
+    return {"tools": TOOL_DEFINITIONS}
 
 @app.post("/tools/{tool_name}")
 async def call_tool(tool_name: str, request: Request):
