@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
 
+from app.authz import check_permission
 from app.errors import (
     ToolError,
     error_response,
@@ -9,7 +9,6 @@ from app.errors import (
     ok_response,
 )
 
-ROLES = {"teen", "parent", "coach"}
 TOOLS = {}
 TOOL_DEFINITIONS = {}
 
@@ -19,10 +18,11 @@ app = FastAPI(title="Alcovia Tool Service", version="0.1.0")
 async def handle_tool_error(request, error):
     return error_response(error)
 
-@app.exception_handler(RequestValidationError)
-async def handle_validation_error(request, error):
-    message = "Request body must match the expected format."
-    return error_response(invalid_request(message))
+def target_student(args):
+    student_id = args.get("student_id")
+    if student_id is not None and not isinstance(student_id, str):
+        raise invalid_request("student_id must be a string.")
+    return student_id
 
 def parse_payload(payload):
     if not isinstance(payload, dict):
@@ -32,7 +32,7 @@ def parse_payload(payload):
     args = payload.get("args", {})
     if not isinstance(caller_id, str) or not caller_id.strip():
         raise invalid_request("caller_id must be a non-empty string.")
-    if role not in ROLES:
+    if role not in ("teen", "parent", "coach"):
         raise invalid_request("role must be one of: teen, parent, coach.")
     if not isinstance(args, dict):
         raise invalid_request("args must be a JSON object.")
@@ -56,5 +56,8 @@ async def call_tool(tool_name: str, request: Request):
     except ValueError:
         raise invalid_request("Request body must be valid JSON.")
     caller_id, role, args = parse_payload(payload)
+    denied = check_permission(caller_id, role, target_student(args))
+    if denied is not None:
+        raise denied
     data = handler(caller_id, role, args)
     return ok_response(data)
