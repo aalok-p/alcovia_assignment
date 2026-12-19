@@ -48,16 +48,17 @@ def reset():
 
 @app.post("/tools/{tool_name}")
 async def call_tool(tool_name: str, request: Request):
-    handler = TOOLS.get(tool_name)
-    if handler is None:
+    tool = TOOLS.get(tool_name)
+    if tool is None:
         raise not_found(f"Unknown tool: {tool_name}")
     try:
         payload = await request.json()
     except ValueError:
         raise invalid_request("Request body must be valid JSON.")
     caller_id, role, args = parse_payload(payload)
-    denied = check_permission(caller_id, role, target_student(args))
+    target = tool.scope(args) if hasattr(tool, "scope") else target_student(args)
+    denied = check_permission(caller_id, role, target)
     if denied is not None:
         raise denied
-    data = handler(caller_id, role, args)
+    data = tool.run(caller_id, role, args)
     return ok_response(data)
