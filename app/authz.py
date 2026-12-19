@@ -1,5 +1,5 @@
 from app.data import clean_id, dataset
-from app.errors import forbidden, not_found
+from app.errors import forbidden, invalid_request, not_found
 
 def can_student_self(caller_id, student_id):
     return clean_id(caller_id) == clean_id(student_id)
@@ -20,6 +20,9 @@ def check_permission(caller_id, role, target_student_id=None):
     data = dataset()
     caller = clean_id(caller_id)
     target = clean_id(target_student_id) if target_student_id is not None else None
+
+    if target is not None and not target:
+        return invalid_request("student_id must be a non-empty string.")
 
     if target is not None and target not in data["students"]:
         return not_found(f"no student with id {target} exists.")
