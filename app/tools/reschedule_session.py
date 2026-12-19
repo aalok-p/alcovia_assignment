@@ -8,18 +8,23 @@ from app.tools.list_sessions import session_view
 definition = {
     "name": "reschedule_session",
     "description": (
-        "Move a scheduled session to a new date and time. The session must be scheduled, "
-        "start at least 12 hours from now, and the student may reschedule up to 3 sessions "
-        "per calendar month. The new time must be in the future, include a timezone, fall "
-        "outside the winter break (30 December to 3 January), and not overlap another "
-        "scheduled session for the same student."
+        "Move one scheduled session to a new start time and return the updated session; "
+        "the change is visible to later calls. Use list_sessions first to get the "
+        "session_id and current start. session_id and new_datetime are required, and "
+        "new_datetime must be an ISO timestamp with a timezone. The call returns "
+        "invalid_request when the session is not scheduled, starts less than 12 hours "
+        "from now, the student already has 3 reschedules this calendar month, the new "
+        "time is in the past, falls inside the winter break (30 December to 3 January), "
+        "or overlaps another scheduled session for the same student. An unknown "
+        "session_id returns not_found; a session for a student outside the caller's "
+        "scope returns forbidden."
     ),
     "input_schema": {
         "type": "object",
         "properties": {
             "session_id": {
                 "type": "string",
-                "description": "Session id to move, for example S005."
+                "description": "Session id to move, for example S005. Get it from list_sessions."
             },
             "new_datetime": {
                 "type": "string",

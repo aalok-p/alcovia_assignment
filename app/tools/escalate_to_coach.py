@@ -5,9 +5,12 @@ from app.errors import forbidden, invalid_request
 definition = {
     "name": "escalate_to_coach",
     "description": (
-        "Create a task for the student's coach, for example a mentor change or a concern "
-        "the caller wants the coach to follow up. reason is required; summary is optional "
-        "context. Returns the new task id."
+        "Create a task for the student's coach, for example to change a mentor or flag "
+        "a concern the coach should follow up. Use this when the caller asks for "
+        "something only a coach can handle; it records the task and does not notify "
+        "anyone directly. student_id and reason are required; summary is optional "
+        "context. Parents may escalate for linked children and coaches for assigned "
+        "students; teens get forbidden. Returns task_id, student_id, coach_id and reason."
     ),
     "input_schema": {
         "type": "object",
@@ -18,7 +21,7 @@ definition = {
             },
             "reason": {
                 "type": "string",
-                "description": "Short reason for the escalation, for example mentor_change."
+                "description": "Short reason for the escalation, for example mentor_change or progress_concern."
             },
             "summary": {
                 "type": "string",
